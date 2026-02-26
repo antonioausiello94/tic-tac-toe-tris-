@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tris</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * /* Reset di base */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Variabili colori */
+:root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #2a2a3a;
+    --accent: #00f5ff;
+    --accent2: #ff0055;
+    --text: #e0e0f0;
+    --dim: #4a4a6a;
+}
+
+/* Corpo pagina */
+body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    height: 100vh; /* occupa tutto lo schermo */
+    padding: 1rem;
+    overflow: hidden; /* niente scroll */
+}
+
+/* Effetto sfondo */
+body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background:
+        radial-gradient(ellipse at 20% 50%, rgba(0,245,255,0.05) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 50%, rgba(255,0,85,0.05) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+/* Titolo scalabile */
+h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 900;
+    letter-spacing: 0.3em;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-transform: uppercase;
+}
+
+/* Scoreboard flessibile */
+.scoreboard {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 1rem;
+}
+
+.score-item {
+    text-align: center;
+}
+
+.score-label {
+    font-size: clamp(0.6rem, 2vw, 0.7rem);
+    letter-spacing: 0.2em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+}
+
+.score-value {
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    font-weight: 700;
+}
+
+.score-item.player .score-value { color: var(--accent); }
+.score-item.computer .score-value { color: var(--accent2); }
+.score-item.draw .score-value { color: var(--dim); }
+
+/* Banner adattivo */
+.banner {
+    height: auto;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(0.6rem, 2vw, 0.9rem);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: opacity 0.4s, transform 0.4s;
+}
+
+.banner.visible { opacity: 1; transform: translateY(0); }
+.banner.win { color: var(--accent); text-shadow: 0 0 20px var(--accent); }
+.banner.lose { color: var(--accent2); text-shadow: 0 0 20px var(--accent2); }
+.banner.draw { color: var(--dim); }
+.banner.turn { color: var(--text); }
+
+/* Tabella scalabile */
+table {
+    border-collapse: collapse;
+    margin-bottom: 1rem;
+}
+
+td {
+    width: clamp(60px, 15vw, 110px);
+    height: clamp(60px, 15vw, 110px);
+    text-align: center;
+    vertical-align: middle;
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2rem, 6vw, 3rem);
+    font-weight: 700;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.2s;
+    border: 1px solid var(--border);
+}
+
+td::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+td:hover::after { opacity: 0.05; }
+
+td.x { color: var(--accent); text-shadow: 0 0 20px var(--accent); }
+td.o { color: var(--accent2); text-shadow: 0 0 20px var(--accent2); }
+
+td.winning {
+    animation: pulse 0.6s ease infinite alternate;
+}
+
+td.x.winning { background: rgba(0,245,255,0.1); }
+td.o.winning { background: rgba(255,0,85,0.1); }
+
+@keyframes pulse {
+    from { opacity: 0.7; }
+    to { opacity: 1; }
+}
+
+/* Bottone adattivo */
+.btn-restart {
+    margin-top: 1rem;
+    padding: 0.5rem 1.5rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(0.6rem, 2vw, 0.7rem);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-restart:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 15px rgba(0,245,255,0.2);
+}
+    </style>
+</head>
+<body>
+    <h1>Tris</h1>
+
+    <div class="scoreboard">
+        <div class="score-item player">
+            <div class="score-label">Giocatore</div>
+            <div class="score-value" id="score-player">0</div>
+        </div>
+        <div class="score-item draw">
+            <div class="score-label">Pareggi</div>
+            <div class="score-value" id="score-draw">0</div>
+        </div>
+        <div class="score-item computer">
+            <div class="score-label">Computer</div>
+            <div class="score-value" id="score-computer">0</div>
+        </div>
+    </div>
+
+    <div class="banner turn visible" id="banner">In attesa...</div>
+
+    <table id="board">
+        <tr>
+            <td onclick="click_cell(0,0)" id="c00"></td>
+            <td onclick="click_cell(0,1)" id="c01"></td>
+            <td onclick="click_cell(0,2)" id="c02"></td>
+        </tr>
+        <tr>
+            <td onclick="click_cell(1,0)" id="c10"></td>
+            <td onclick="click_cell(1,1)" id="c11"></td>
+            <td onclick="click_cell(1,2)" id="c12"></td>
+        </tr>
+        <tr>
+            <td onclick="click_cell(2,0)" id="c20"></td>
+            <td onclick="click_cell(2,1)" id="c21"></td>
+            <td onclick="click_cell(2,2)" id="c22"></td>
+        </tr>
+    </table>
+
+    <button class="btn-restart" onclick="restart()">Nuova partita</button>
+
+    <script>
+        let punteggi = { giocatore: 0, computer: 0, pareggio: 0 };
+        let partitaFinita = false;
+
+        function click_cell(i, j) {
+            if (partitaFinita) return;
+            fetch('/mossa', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({riga: i, colonna: j})
+            })
+            .then(r => r.json())
+            .then(data => {
+                aggiorna_board(data.board);
+                if (data.risultato) {
+                    partitaFinita = true;
+                    setTimeout(() => mostra_risultato(data.risultato), 200);
+                }
+            });
+        }
+
+        function aggiorna_board(board) {
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    const td = document.getElementById('c' + i + j);
+                    const val = board[i][j];
+                    td.innerText = val.trim() ? val : '';
+                    td.className = val === 'X' ? 'x' : val === 'O' ? 'o' : '';
+                }
+            }
+        }
+
+        function mostra_risultato(risultato) {
+            const banner = document.getElementById('banner');
+            banner.className = 'banner visible';
+            if (risultato.includes('X')) {
+                banner.classList.add('win');
+                banner.innerText = '🏆 Hai vinto!';
+                punteggi.giocatore++;
+                document.getElementById('score-player').innerText = punteggi.giocatore;
+            } else if (risultato.includes('O')) {
+                banner.classList.add('lose');
+                banner.innerText = '💀 Ha vinto il computer';
+                punteggi.computer++;
+                document.getElementById('score-computer').innerText = punteggi.computer;
+            } else {
+                banner.classList.add('draw');
+                banner.innerText = '⚡ Pareggio';
+                punteggi.pareggio++;
+                document.getElementById('score-draw').innerText = punteggi.pareggio;
+            }
+        }
+        function restart() {
+    partitaFinita = false;
+
+    fetch('/reset', { method: 'POST' })
+    .then(r => r.json())
+    .then(data => {
+
+        // aggiorna griglia
+        aggiorna_board(data.board);
+
+        // aggiorna banner
+        const banner = document.getElementById('banner');
+        banner.className = 'banner turn visible';
+
+        if (data.turno_iniziale === 'giocatore') {
+            banner.innerText = 'Tocca a te';
+        } else {
+            banner.innerText = 'Inizia il computer';
+        }
+    });
+}
+        window.onload = function() {
+            fetch('/stato')
+            .then(r => r.json())
+            .then(data => {
+                aggiorna_board(data.board);
+                const banner = document.getElementById('banner');
+                banner.className = 'banner turn visible';
+                banner.innerText = data.turno_iniziale === 'giocatore' ? 'Tocca a te' : 'Inizia il computer';
+            });
+        }
+    </script>
+</body>
+</html>
